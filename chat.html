@@ -386,7 +386,7 @@ function playChannel(ch) {
   vid.onwaiting=()=>vst("Buffering…");
   vid.onerror=()=>{ clearTimeout(playTimer); vst("Channel not available") };
   if(isH && window.Hls && Hls.isSupported()){
-    hls=new Hls({manifestLoadingTimeOut:9000,manifestLoadingMaxRetry:1,levelLoadingTimeOut:9000,fragLoadingTimeOut:12000,fragLoadingMaxRetry:1,maxBufferLength:12,startLevel:0,startFragPrefetch:true});
+    hls=new Hls({manifestLoadingTimeOut:9000,manifestLoadingMaxRetry:1,levelLoadingTimeOut:9000,fragLoadingTimeOut:12000,fragLoadingMaxRetry:1,maxBufferLength:40,maxMaxBufferLength:80,liveSyncDurationCount:5,liveMaxLatencyDurationCount:10,backBufferLength:20,startLevel:0,startFragPrefetch:true});
     hls.on(Hls.Events.ERROR,(e,d)=>{ if(d.fatal){
       if(vid.canPlayType("application/vnd.apple.mpegurl")){ try{hls.destroy()}catch(x){} hls=null; vid.src=ch.url; go(); return }
       vst("Channel not available") } });
