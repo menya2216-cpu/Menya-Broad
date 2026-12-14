@@ -848,7 +848,11 @@ function toggleFav(i){
   else{favs.push({type:i.type,name:i.name,logo:i.logo,meta:i.meta,url:i.url,cc:i.cc});track("add_favorite",{name:i.name})}
   store.set("broad.favs",favs);syncRemind();render();
 }
-function shareLink(i){return location.origin+location.pathname+"?watch="+encodeURIComponent(i.url)+"&type="+i.type+"&name="+encodeURIComponent(i.name)+(i.logo?"&logo="+encodeURIComponent(i.logo):"")}
+function shareLink(i) {
+ var b = location.origin + location.pathname;
+ if (i.cc && i.name && /^[A-Z]{2}$/.test(i.cc)) return b + "?c=" + i.cc + "&t=" + i.type + "&n=" + encodeURIComponent(i.name);
+ return b + "?watch=" + encodeURIComponent(i.url) + "&type=" + i.type + "&name=" + encodeURIComponent(i.name) + (i.logo ? "&logo=" + encodeURIComponent(i.logo) : "");
+}
 function doShare(){
   if(!S.cur)return;var u=shareLink(S.cur);track("share",{name:S.cur.name});
   if(navigator.share)navigator.share({title:S.cur.name+" on Broad",url:u}).catch(function(){});
@@ -992,10 +996,35 @@ setTimeout(coachCheck,3500);
 addEventListener("appinstalled",function(){setTimeout(coachCheck,1500)});
 /* ---- start ---- */
 function boot(){
+  if(store.get("broad.cc","")){boot2();return}
+  var done=false;
+  function fin(cc){
+    if(done)return;done=true;
+    cc=(cc||(navigator.language||"").split("-")[1]||"").toUpperCase();
+    S.cc=/^[A-Z]{2}$/.test(cc)?cc:"RW";
+    store.set("broad.cc",S.cc);
+    boot2();
+  }
+  setTimeout(function(){fin("")},2500);
+  fetch("https://get.geojs.io/v1/ip/country.json")
+    .then(function(r){return r.json()})
+    .then(function(j){fin(j.country)})
+    .catch(function(){fin("")});
+}
+function boot2(){
   if(S.cc==="UK")S.cc="GB";
   loadCountries();
   var p=new URLSearchParams(location.search),t=p.get("tab");
   if(t&&/^(all|tv|radio|fav|hist)$/.test(t))S.tab=t;
+  var sc=p.get("c"),sn=p.get("n");
+  if(sc&&sn&&/^[A-Za-z]{2}$/.test(sc)){
+    S.cc=sc.toUpperCase();
+    (p.get("t")==="radio"?getRadio(S.cc):getTV(S.cc)).then(function(a){
+      a=a||[];var q=sn.toLowerCase();
+      var m=a.filter(function(x){return x.name===sn})[0]||a.filter(function(x){return (x.name||"").toLowerCase().indexOf(q)>-1})[0];
+      if(m)play(m);
+    });
+  }
   load();
   loadCustom().then(function(){if(CU.length&&!S.search&&S.tab!=="fav"&&S.tab!=="hist"&&S.qd){S.src=mergeCU(S.src);startProbe(S.src,loadId);render()}});
   var w=p.get("watch");
