@@ -1,5 +1,5 @@
 /* Broad service worker: installable app, fast repeat opens, safe for live streams */
-const VERSION = "broad-v2";
+const VERSION = "broad-v3";
 const SHELL = [
   "/", "/manifest.json", "/icon-96.png", "/icon-192.png", "/icon-512.png",
   "/apple-touch-icon.png", "/favicon-32.png", "/logo-mark-preview.png"
