@@ -7,24 +7,32 @@
 <meta name="description" content="Broad lets you watch live TV channels and listen to radio stations from every country, free, on your phone. Search, save favorites and share a channel with one link.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://broad.menya.site/">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; form-action 'self'; base-uri 'self'">
 <meta name="application-name" content="Broad">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Broad">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Broad">
-<meta property="og:title" content="Broad – Watch TV and listen to radio from every country">
-<meta property="og:description" content="Live TV and radio from every country. Free, fast, on your phone.">
+<meta property="og:title" content="Broad">
+<meta property="og:description" content="Watch TV and listen to radio from every country">
 <meta property="og:url" content="https://broad.menya.site/">
-<meta property="og:image" content="https://broad.menya.site/icon-512.png">
+<meta property="og:image" content="https://broad.menya.site/icon-192.png?v=3">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="192">
+<meta property="og:image:height" content="192">
+<meta property="og:image:alt" content="Broad logo">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Broad">
+<meta name="twitter:description" content="Watch TV and listen to radio from every country">
+<meta name="twitter:image" content="https://broad.menya.site/icon-192.png?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Broad","url":"https://broad.menya.site/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Watch live TV and listen to radio from every country."}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -293,7 +301,7 @@ html[data-theme=dark] #bask .bk{border:1px solid var(--divider)}
 <div class="feed">
  <div class="top">
   <div class="hdr">
-   <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 12.2 6.9 4.6a1.4 1.4 0 0 1 2.7-.8l1.9 6.5"/><path d="M11.5 10.3 13.1 3.9a1.4 1.4 0 0 1 2.7.7l-1.4 6.1"/><path d="M14.4 10.7l1.1-.3a1.3 1.3 0 0 1 1.6 1v1.1l1.1-.2a1.2 1.2 0 0 1 1.4 1.2v3.2c0 3-2.3 5.3-5.3 5.3h-2.3c-2.3 0-4-1.1-5.2-3.1L5.6 15.8a1.3 1.3 0 0 1 2.1-1.5l1.5 1.4"/></svg><span>Broad</span></div>
+   <div class="brand"><span>Broad</span></div>
    <button class="ib inst" id="install" aria-label="Install Broad" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
    <button class="ib" id="bell" aria-label="Reminders"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg></button><button class="ib" id="theme" aria-label="Appearance"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><button class="ib" id="bxOpen" aria-label="Menu" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
@@ -595,11 +603,12 @@ function loadCountries(){
 function cname(cc){var c=S.countries.filter(function(x){return x.code===cc})[0];return c?c.name:cc}
 
 /* ---- data ---- */
+function idcc(id){var x=String(id||"").split("@")[0].split(".").pop().toUpperCase();if(x==="UK")x="GB";return /^[A-Z]{2}$/.test(x)&&(" "+CODES+" ").indexOf(" "+x+" ")>-1?x:""}
 function parseM3U(t,cc){
   var o=[],L=t.split(/\r?\n/),m=null,seen={};
   for(var i=0;i<L.length;i++){var l=L[i].trim();
-    if(l.indexOf("#EXTINF")===0){m={name:l.slice(l.lastIndexOf(",")+1).trim(),logo:(l.match(/tvg-logo="([^"]*)"/)||[])[1]||"",meta:(l.match(/group-title="([^"]*)"/)||[])[1]||""}}
-    else if(l&&l[0]!=="#"&&m){if(/^https?:/.test(l)&&!seen[l]){seen[l]=1;o.push({type:"tv",name:m.name,logo:m.logo,meta:m.meta,url:l,cc:cc||""})}m=null}
+    if(l.indexOf("#EXTINF")===0){m={name:l.slice(l.lastIndexOf(",")+1).trim(),logo:(l.match(/tvg-logo="([^"]*)"/)||[])[1]||"",meta:(l.match(/group-title="([^"]*)"/)||[])[1]||"",id:(l.match(/tvg-id="([^"]*)"/)||[])[1]||""}}
+    else if(l&&l[0]!=="#"&&m){if(/^https?:/.test(l)&&!seen[l]){seen[l]=1;o.push({type:"tv",name:m.name,logo:m.logo,meta:m.meta,url:l,cc:cc||idcc(m.id)})}m=null}
   }
   return o;
 }
@@ -633,7 +642,7 @@ function rb(path){
 function mapRadio(a,cc){
   var seen={};
   return a.map(function(s){var u=s.url_resolved||s.url;if(!u||seen[u])return null;seen[u]=1;
-    return{type:"radio",name:(s.name||"").trim(),logo:s.favicon||"",meta:(s.tags||"").split(",").slice(0,3).join(", "),url:u,cc:cc||s.countrycode||""}}).filter(Boolean);
+    return{type:"radio",name:(s.name||"").trim(),logo:s.favicon||"",meta:(s.tags||"").split(",").slice(0,3).join(", "),tags:s.tags||"",url:u,cc:cc||s.countrycode||""}}).filter(Boolean);
 }
 function getRadio(cc){
   if(cache["r"+cc])return Promise.resolve(cache["r"+cc]);
@@ -669,6 +678,7 @@ function probe(i){
     function fin(ok){if(done)return;done=true;clearTimeout(t);if(h){try{h.destroy()}catch(e){}}if(el){try{el.pause();el.removeAttribute("src");el.load()}catch(e){}}res(ok)}
     t=setTimeout(function(){fin(false)},i.bk?35000:(i.type==="tv"?20000:12000));
     var isH=/\.m3u8?(\?|$)/i.test(i.url)||i.url.indexOf("m3u8")>-1;
+    if(!isH){var c0=new AbortController();setTimeout(function(){c0.abort();fin(false)},8000);fetch(i.url,{mode:"no-cors",credentials:"omit",signal:c0.signal}).then(function(){fin(true);c0.abort()},function(){fin(false)});return}
     if(isH&&window.Hls&&Hls.isSupported()){
       h=new Hls({manifestLoadingMaxRetry:1,levelLoadingMaxRetry:1,manifestLoadingTimeOut:9000,levelLoadingTimeOut:9000});
       h.on(Hls.Events.LEVEL_LOADED,function(){fin(true)});
@@ -677,7 +687,14 @@ function probe(i){
       h.loadSource(i.url);
     }else{
       el=document.createElement(i.type==="tv"?"video":"audio");el.muted=true;el.preload="auto";
-      el.oncanplay=el.onloadeddata=function(){fin(true)};el.onerror=function(){fin(false)};el.src=i.url;
+      el.crossOrigin="anonymous";
+      el.oncanplay=el.onloadeddata=function(){fin(true)};
+      el.onerror=function(){
+        if(done)return;
+        var c=new AbortController();setTimeout(function(){c.abort();fin(false)},8000);
+        fetch(i.url,{mode:"no-cors",credentials:"omit",signal:c.signal}).then(function(){fin(true);c.abort()},function(){fin(false)});
+      };
+      el.src=i.url;
     }
   });
 }
@@ -751,12 +768,20 @@ function load(){
     $("#list").innerHTML='<div class="msg">Searching…</div>';
     var q=S.search.toLowerCase();
     var qs=q.split(/\s+/).filter(Boolean),rad=[],tvl=[];
-    function hit(i){var n=(i.name||"").toLowerCase();return qs.every(function(t){return n.indexOf(t)>-1})}
-    function upd(l){if(id!==loadId)return;var seen={},a=[];l.forEach(function(i){if(!seen[i.url]){seen[i.url]=1;a.push(i)}});a.sort(function(x,y){return (x.name.toLowerCase().indexOf(q)===0?0:1)-(y.name.toLowerCase().indexOf(q)===0?0:1)});S.src=a;startProbe(S.src,id);render()}
-    var loc=CU.concat(cache["tv"+S.cc]||[]).concat(cache["r"+S.cc]||[],cache.idx||[]).filter(hit).slice(0,60);
+    var SYN={football:["soccer","sport","sports"],soccer:["football","sport","sports"],sport:["sports","football","soccer"],sports:["sport","football","soccer"],basketball:["sport","sports","nba"],boxing:["sport","sports"],music:["songs","hits","pop"],song:["music","hits"],songs:["music","hits"],hits:["music","pop"],hiphop:["hip hop","rap"],rap:["hip hop","hiphop"],rnb:["r&b","soul"],news:["info","newscast"],movie:["movies","film","cinema"],movies:["movie","film","cinema"],film:["movies","movie","cinema"],films:["movies","film"],kids:["children","cartoon","animation","family"],children:["kids","cartoon","family"],cartoon:["kids","animation"],gospel:["christian","worship","praise","church","religious"],worship:["gospel","christian","religious"],church:["gospel","christian","religious"],christian:["gospel","religious"],islam:["islamic","quran","religious"],quran:["islamic","religious"],religion:["religious","christian","islamic","gospel"],documentary:["documentaries","docs"],education:["educational","learning","school"],business:["finance","economy"],lifestyle:["life","cooking","fashion"],comedy:["humor","funny"],electronic:["edm","techno","dance","house"],dance:["electronic","edm"],classical:["classic","orchestra"],local:["community","regional"],weather:["meteo"],talk:["talkshow","discussion"]};
+  function expand(t){return [t].concat(SYN[t]||[])}
+  function hay(i){return [i.name,i.meta,i.tags,i.cc?cname(i.cc):"",i.type==="tv"?"tv television":"radio"].join(" ").toLowerCase()}
+  function hit(i){var h=hay(i);return qs.every(function(t){return expand(t).some(function(a){return h.indexOf(a)>-1})})}
+  function byRank(x,y){function r(i){var n=(i.name||"").toLowerCase();return n.indexOf(q)===0?0:qs.every(function(t){return n.indexOf(t)>-1})?1:2}return r(x)-r(y)}
+  function tagTerms(){var o=[];qs.slice(0,2).forEach(function(t){expand(t).slice(0,3).forEach(function(a){if(o.indexOf(a)<0)o.push(a)})});return o.slice(0,4)}
+    function upd(l){if(id!==loadId)return;var seen={},a=[];l.forEach(function(i){if(!seen[i.url]){seen[i.url]=1;a.push(i)}});a.sort(byRank);S.src=a;startProbe(S.src,id);render()}
+    var loc=CU.concat(cache["tv"+S.cc]||[]).concat(cache["r"+S.cc]||[],cache.idx||[]).filter(hit).sort(byRank).slice(0,80);
     if(loc.length)upd(loc);
-    rb("/json/stations/search?name="+encodeURIComponent(S.search)+"&hidebroken=true&order=clickcount&reverse=true&limit=60&is_https=true").then(function(a){rad=mapRadio(a||[]);upd(loc.concat(tvl,rad))});
-    getIndex().then(function(a){tvl=a.filter(hit).slice(0,60);upd(loc.concat(tvl,rad))});
+    var radAll=[];
+    function addRad(a){radAll=radAll.concat(a||[]);rad=mapRadio(radAll).filter(hit);upd(loc.concat(tvl,rad))}
+    rb("/json/stations/search?name="+encodeURIComponent(S.search)+"&hidebroken=true&order=clickcount&reverse=true&limit=60&is_https=true").then(addRad);
+    tagTerms().forEach(function(t){rb("/json/stations/search?tag="+encodeURIComponent(t)+"&tagExact=false&hidebroken=true&order=clickcount&reverse=true&limit=40&is_https=true").then(addRad)});
+    getIndex().then(function(a){tvl=a.filter(hit).sort(byRank).slice(0,80);upd(loc.concat(tvl,rad))});
     return;
   }
   $("#list").innerHTML='<div class="msg">Loading…</div>';
@@ -853,10 +878,48 @@ function shareLink(i) {
  if (i.cc && i.name && /^[A-Z]{2}$/.test(i.cc)) return b + "?c=" + i.cc + "&t=" + i.type + "&n=" + encodeURIComponent(i.name);
  return b + "?watch=" + encodeURIComponent(i.url) + "&type=" + i.type + "&name=" + encodeURIComponent(i.name) + (i.logo ? "&logo=" + encodeURIComponent(i.logo) : "");
 }
+var HOOKS=[
+ [/news|info|actual|journal|noticias/i,
+  {tv:["Stay in the know with {n}. Live news you can watch for free, anytime.","Want to know what's happening right now? {n} has the news live.","Catch the latest headlines on {n}. Free to watch on Broad."],
+   radio:["Catch up on the day's news with {n}. Live and free to listen.","Stay informed with {n}. Tune in to the latest news, wherever you are.","Headlines, updates and more on {n}. Free to listen on Broad."]}],
+ [/sport|football|soccer|basket|tennis|racing/i,
+  {tv:["Don't miss the action. Watch {n} live, free.","Sports fans, this one is for you. {n} is live right now.","Game time? Catch {n} live on Broad."],
+   radio:["Follow the game with {n}. Live sports commentary, free to listen.","Sports fans, tune in to {n} and never miss a moment.","Scores, talk and match-day energy on {n}. Listen free."]}],
+ [/movie|cinema|film|series|drama/i,
+  {tv:["Settle in for a good one. {n} has movies you can watch free.","Movie night, sorted. Watch {n} live on Broad.","Looking for something to watch? Try {n}."],
+   radio:["Film talk and soundtracks on {n}. Free to listen.","Love movies? Tune in to {n}."]}],
+ [/music|song|hits|musique|pop|rock|jazz|hip.?hop|rnb|r&b|reggae|afro|dance|gospel|classical/i,
+  {tv:["Turn up the music. Watch {n} live, free.","Great music videos on {n}. Come watch.","Music on screen: {n} is live on Broad."],
+   radio:["Good music is waiting. Tune in to {n} and enjoy.","Your next favourite song might be on {n}. Listen free.","Press play on {n} and let the music do the rest."]}],
+ [/kid|cartoon|child|anim|junior/i,
+  {tv:["Fun for the little ones. Watch {n}, free.","Cartoons and kids' shows are live on {n}.","Keep the kids entertained with {n}."],
+   radio:["Stories and songs for the little ones on {n}.","Kid-friendly listening on {n}. Free to tune in."]}],
+ [/documentar|nature|history|science|discovery|education|learn/i,
+  {tv:["Curious minds, this one is for you. Watch {n} free.","Learn something new today with {n}.","Nature, history and big ideas on {n}. Watch free on Broad."],
+   radio:["Learn something new with {n}. Free to listen.","Good stories and good knowledge on {n}. Tune in."]}],
+ [/relig|church|christ|catholic|islam|quran|bible|faith|prayer|spiritual|gospel/i,
+  {tv:["Peace and inspiration on {n}. Watch free on Broad.","Join {n} for faith and uplifting messages.","A calm moment for your day: {n}."],
+   radio:["Uplifting words and music on {n}. Listen free.","Take a peaceful moment with {n}.","Faith, hope and good company on {n}. Tune in."]}],
+ [/talk|comedy|entertain|culture|lifestyle|cook|food|variety|general/i,
+  {tv:["Good company for your day: {n}. Watch free on Broad.","Entertainment worth sharing. Watch {n} live."],
+   radio:["Great conversation and good vibes on {n}. Listen free.","Keep {n} on while you go about your day."]}]
+];
+var HOOK_DEFAULT={
+ tv:["Come and watch {n} live. Free on Broad.","Found a good one: {n} is live right now.","Watch {n} with me. Free, live, no sign-up."],
+ radio:["Come and listen to {n} live. Free on Broad.","Found a good one: {n} is on air right now.","Tune in to {n} with me. Free, live, no sign-up."]
+};
+function shareHook(i){
+  var k=i.type==="radio"?"radio":"tv",t=(i.meta||"")+" "+(i.name||""),pool=HOOK_DEFAULT[k];
+  for(var j=0;j<HOOKS.length;j++){if(HOOKS[j][0].test(t)){pool=HOOKS[j][1][k];break}}
+  var s=pool[Math.floor(Math.random()*pool.length)].replace(/\{n\}/g,i.name||"this channel");
+  var c=i.cc?cname(i.cc):"";
+  if(c&&c!==i.cc&&Math.random()<.5)s+=" Live from "+c+".";
+  return s;
+}
 function doShare(){
-  if(!S.cur)return;var u=shareLink(S.cur);track("share",{name:S.cur.name});
-  if(navigator.share)navigator.share({title:S.cur.name+" on Broad",url:u}).catch(function(){});
-  else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast("Link copied")},function(){toast(u)});
+  if(!S.cur)return;var u=shareLink(S.cur),h=shareHook(S.cur);track("share",{name:S.cur.name});
+  if(navigator.share)navigator.share({title:S.cur.name+" on Broad",text:h,url:u}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(h+"\n\n"+u).then(function(){toast("Message and link copied")},function(){toast(u)});
   else toast(u);
 }
 
@@ -918,7 +981,7 @@ addEventListener("beforeinstallprompt",function(e){e.preventDefault();dip=e;$("#
 addEventListener("appinstalled",function(){$("#install").hidden=true;dip=null;track("app_installed")});
 if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone))$("#install").hidden=false;
 $("#install").onclick=function(){if(!dip){toast(/iphone|ipad|ipod/i.test(navigator.userAgent)?"Tap Share, then Add to Home Screen":"Open the browser menu, then tap Install app");return}dip.prompt();dip.userChoice.finally(function(){dip=null;$("#install").hidden=true})};
-if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone&&!store.get("broad.iosHint",0)){setTimeout(function(){toast("Install: tap Share, then Add to Home Screen");store.set("broad.iosHint",1)},4000)}
+
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 
 
@@ -992,7 +1055,14 @@ function coachCheck(){
   }
   if("Notification" in window&&Notification.permission==="default")coach($("#bell"),"Tap here to turn on notifications. We will remind you daily to listen to your favorite stations.","bell");
 }
-setTimeout(coachCheck,3500);
+var used=false,born=Date.now();
+addEventListener("click",function(){used=true},true);
+addEventListener("scroll",function(){if(scrollY>300)used=true});
+var wait=setInterval(function(){
+  if(!used||Date.now()-born<10000)return;
+  if(S.tab!=="all"||document.querySelector("#player.show,#bxm.show,#bcm.show,#sheet.show"))return;
+  clearInterval(wait);coachCheck();
+},1000);
 addEventListener("appinstalled",function(){setTimeout(coachCheck,1500)});
 /* ---- start ---- */
 function boot(){
