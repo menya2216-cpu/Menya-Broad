@@ -1152,7 +1152,7 @@ async function watch(){
       const m=s.val();
       if(!m||m.uid===me||!document.hidden)return;
       const r=await navigator.serviceWorker.ready;
-      r.showNotification((m.user||"Someone")+" sent a message",{body:room.name+": "+m.text,tag:"chat-"+s.key,icon:"icon-192.png",badge:"badge-96.png",vibrate:[200,100,200],data:{url:"chat.html?room="+room.code}});
+      r.showNotification((m.user||"Someone")+" sent a message",{body:room.name+": "+m.text,tag:"chat-"+s.key,badge:"badge-96.png",vibrate:[200,100,200],data:{url:"chat.html?room="+room.code}});
     },e=>console.warn("Chat alerts",e));
   });
 }
