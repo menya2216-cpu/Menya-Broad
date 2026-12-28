@@ -460,15 +460,39 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
   /* presence */
   const myP = ref(db,"rooms/"+code+"/presence/"+uid);
   onValue(ref(db,".info/connected"),s=>{ if(s.val()===true){ onDisconnect(myP).remove(); set(myP,{name:user,ts:serverTimestamp()}) } });
+  let here={}, ready=false; const leaving={};
   onValue(ref(db,"rooms/"+code+"/presence"),s=>{
-    const n=s.exists()?Object.keys(s.val()).length:0; $("#on").textContent=n+" online";
+    const all=s.val()||{};
+    $("#on").textContent=Object.keys(all).length+" online";
+    delete all[uid];
+    if(ready){
+      Object.keys(all).forEach(id=>{
+        if(here[id]) return;
+        if(leaving[id]){ clearTimeout(leaving[id]); delete leaving[id]; }
+        else toast("👋 "+(all[id].name||"Someone")+" joined. You're not alone");
+      });
+      Object.keys(here).forEach(id=>{
+        if(all[id]) return;
+        const name=here[id].name||"Someone";
+        leaving[id]=setTimeout(()=>{
+          delete leaving[id];
+          toast(name+" left"+(Object.keys(here).length?"":". You're alone now"));
+        },8000);
+      });
+    }
+    here=all;
   });
+  setTimeout(()=>{
+    ready=true;
+    const p=Object.values(here);
+    if(p.length) toast(p.length===1?(p[0].name||"Someone")+" is here with you":p.length+" people are here with you");
+  },2500);
 
   /* save connections: go offline after 2 min in background */
   let hideT = 0;
   document.addEventListener("visibilitychange", () => {
     clearTimeout(hideT);
-    if (document.hidden) hideT = setTimeout(() => goOffline(db), 120000);
+    if (document.hidden && !(window.Notification && Notification.permission === "granted")) hideT = setTimeout(() => goOffline(db), 120000);
     else goOnline(db);
   });
   /* messages */
@@ -493,6 +517,7 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
   onChildAdded(query(ref(db,"rooms/"+code+"/messages"),orderByChild("ts"),startAt(Date.now()+off)),s=>{
     const m=s.val(); if(!m||typeof m.text!=="string"||seenK[s.key]) return; seenK[s.key]=1;
     show(m);
+    if (document.hidden && m.uid !== uid && window.Notification && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification((m.user || "Someone") + " sent a message", { body: (meta.name || "Chat") + ": " + m.text, tag: "chat-" + s.key, icon: "icon-192.png", badge: "badge-96.png", vibrate: [200, 100, 200], data: { url: "chat.html?room=" + code } }));
     saved.push({k:s.key,uid:m.uid,user:m.user,text:m.text,ts:m.ts}); saved=saved.slice(-200); store.set(LK,saved);
   });
   setTimeout(()=>{ first=false },1500);

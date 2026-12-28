@@ -247,10 +247,10 @@ body.typing #dock{display:none}
 .bcr .mini{height:32px;padding:0 12px;border-radius:16px;background:var(--tint);font-size:13px;font-weight:600;flex:none}
 .bcr.sel{box-shadow:inset 3px 0 0 var(--accent);padding-left:10px}
 #bct{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;display:none;max-width:90vw;text-align:center}
-#bell,#theme{display:none!important}
+#theme{display:none!important}
 #bxm{position:fixed;inset:0;z-index:40;display:none;background:transparent}
 #bxm.show{display:block}
-#bxp{position:absolute;right:16px;top:64px;width:min(320px,calc(100vw - 32px));display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid var(--divider);border-radius:28px;box-shadow:0 14px 44px rgba(0,0,0,.24);transform-origin:top right;animation:bxin .14s ease-out}
+#bxp{position:absolute;left:16px;top:64px;width:min(320px,calc(100vw - 32px));display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid var(--divider);border-radius:28px;box-shadow:0 14px 44px rgba(0,0,0,.24);transform-origin:top left;animation:bxin .14s ease-out}
 @keyframes bxin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .bxh{display:flex;align-items:center;gap:2px;height:52px;padding:0 8px;border-bottom:1px solid var(--divider);flex:none}
 .bxh b{flex:1;font-size:16px;font-weight:700}
@@ -301,9 +301,11 @@ html[data-theme=dark] #bask .bk{border:1px solid var(--divider)}
 <div class="feed">
  <div class="top">
   <div class="hdr">
-   <div class="brand"><span>Broad</span></div>
-   <button class="ib inst" id="install" aria-label="Install Broad" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
-   <button class="ib" id="bell" aria-label="Reminders"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg></button><button class="ib" id="theme" aria-label="Appearance"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><button class="ib" id="bxOpen" aria-label="Menu" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+   <button class="ib" id="bxOpen" aria-label="Menu" aria-haspopup="true" style="margin-left:-10px"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div class="brand"><span>Broad</span></div>
+   <button class="ib" id="bell" aria-label="Reminders"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg></button>
+<button class="ib inst" id="install" aria-label="Install Broad" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+   <button class="ib" id="theme" aria-label="Appearance"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
   </div>
   <div class="chips" id="chips">
    <button class="chip cc" id="ccb">Country<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -363,9 +365,9 @@ html[data-theme=dark] #bask .bk{border:1px solid var(--divider)}
 <div id="bxt"></div>
 <div id="bask" hidden><div class="bk"><h3 id="baT"></h3><p id="baM"></p><div class="bkr"><button id="baN">Cancel</button><button id="baY"></button></div></div></div>
 <script>
-window.bAsk=function(t,m,y,cb){var o=document.getElementById("bask"),Y=document.getElementById("baY");
+window.bAsk=function(t,m,y,cb,no){var o=document.getElementById("bask"),Y=document.getElementById("baY");
 document.getElementById("baT").textContent=t;document.getElementById("baM").textContent=m;Y.textContent=y;o.hidden=false;
-function done(v){o.hidden=true;if(v)cb()}
+function done(v){o.hidden=true;if(v)cb();else if(no)no()}
 Y.onclick=function(){done(1)};document.getElementById("baN").onclick=function(){done(0)};o.onclick=function(e){if(e.target===o)done(0)}};
 </script>
 <script>
@@ -387,7 +389,7 @@ var IC={
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function say(t){var e=$("#bxt");e.textContent=t;e.style.display="block";clearTimeout(say.t);say.t=setTimeout(function(){e.style.display="none"},2400)}
 function isOpen(){return $("#bxm").classList.contains("show")}
-function place(){var r=$("#bxOpen").getBoundingClientRect();card.style.top=(r.bottom+6)+"px";card.style.maxHeight=Math.max(240,innerHeight-r.bottom-24)+"px"}
+function place(){var r=$("#bxOpen").getBoundingClientRect();card.style.top=(r.bottom+6)+"px";card.style.left=Math.max(16,r.left+10)+"px";card.style.maxHeight=Math.max(240,innerHeight-r.bottom-24)+"px"}
 function open(){place();$("#bxm").classList.add("show");$("#bxm").setAttribute("aria-hidden","false");go("menu")}
 function close(){$("#bxm").classList.remove("show");$("#bxm").setAttribute("aria-hidden","true")}
 function chatUrl(q){return new URL("chat.html"+q,location.href).href}
@@ -1046,14 +1048,15 @@ function coachOld(btn,text,key){
     if(inH)btn.click();
   };
 }
-function coachCheck(){
-  if($("#player").classList.contains("show"))return;
-  var day=864e5,now=Date.now();
-  if(!isApp()){
-    if(!$("#install").hidden)coach($("#install"),"Tap here to install Broad as an app on your phone and use it every day.","install");
+function coachCheck() {
+  if ($("#player").classList.contains("show")) return;
+  if (!isApp()) {
+    if (!$("#install").hidden) coach($("#install"), "Tap here to install Broad as an app on your phone and use it every day.", "install");
     return;
   }
-  if("Notification" in window&&Notification.permission==="default")coach($("#bell"),"Tap here to turn on notifications. We will remind you daily to listen to your favorite stations.","bell");
+  if ("Notification" in window && "serviceWorker" in navigator && Notification.permission === "default") {
+    coach($("#bell"), "Tap here to turn on notifications. We will remind you to listen to your favorite stations.", "bell");
+  }
 }
 var used=false,born=Date.now();
 addEventListener("click",function(){used=true},true);
@@ -1121,12 +1124,40 @@ if(document.readyState==="complete")ready(0);else document.addEventListener("DOM
       if(!ready)ready=setup().catch(function(e){ready=null;throw e});
       const f=await ready;
       if(Notification.permission!=="granted")return;
-      const t=await f.fm.getToken(f.fm.getMessaging(f.app),{vapidKey:"BBzQqsHgg3PsW9m9qR54ZkgkJMj8WXOnjwMhyvBDaLCzVn7U3nSsN37xlIKOIv7Mq-hcJZU1uv3Kkp8EJtxh5r0"});
+      const t=await f.fm.getToken(f.fm.getMessaging(f.app),{serviceWorkerRegistration:await navigator.serviceWorker.ready,vapidKey:"BBzQqsHgg3PsW9m9qR54ZkgkJMj8WXOnjwMhyvBDaLCzVn7U3nSsN37xlIKOIv7Mq-hcJZU1uv3Kkp8EJtxh5r0"});
       if(location.search.includes("pushtest"))prompt("Copy your test token",t);
     }catch(e){console.warn("Push setup failed",e)}
   };
   addEventListener("load",function(){setTimeout(window.broadPush,3000)});
 })();
+</script>
+<script type="module">
+const rooms=()=>{try{return JSON.parse(localStorage.getItem("broad.chat.rooms"))||[]}catch(e){return []}};
+const seen={};let F;
+async function setup(){
+  const u="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+  const [a,au,d]=await Promise.all([import(u+"app.js"),import(u+"auth.js"),import(u+"database.js")]);
+  const app=a.initializeApp({apiKey:"AIzaSyBlTdpm_8Ii0Xsn7-je4p_7C6KOgQ0hMac",projectId:"broadchat-37c1e",databaseURL:"https://broadchat-37c1e-default-rtdb.europe-west1.firebasedatabase.app"});
+  const me=(await au.signInAnonymously(au.getAuth(app))).user.uid;
+  return {d,db:d.getDatabase(app),me};
+}
+async function watch(){
+  if(!rooms().length||!("Notification" in window)||Notification.permission!=="granted")return;
+  F=F||setup();
+  const {d,db,me}=await F;
+  rooms().forEach(room=>{
+    if(seen[room.code])return;seen[room.code]=1;
+    const q=d.query(d.ref(db,"rooms/"+room.code+"/messages"),d.orderByChild("ts"),d.startAt(Date.now()));
+    d.onChildAdded(q,async s=>{
+      const m=s.val();
+      if(!m||m.uid===me||!document.hidden)return;
+      const r=await navigator.serviceWorker.ready;
+      r.showNotification((m.user||"Someone")+" sent a message",{body:room.name+": "+m.text,tag:"chat-"+s.key,icon:"icon-192.png",badge:"badge-96.png",vibrate:[200,100,200],data:{url:"chat.html?room="+room.code}});
+    },e=>console.warn("Chat alerts",e));
+  });
+}
+watch();
+document.addEventListener("visibilitychange",watch);
 </script>
 </body>
 </html>
