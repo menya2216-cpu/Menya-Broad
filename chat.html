@@ -441,6 +441,24 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
   document.title = (meta.name||"Private room")+" · Broad Chat";
   $("#chg").hidden = !isOwner;
   rememberRoom(meta.name);
+  const NOTIFY="https://broad-notify.menyabusiness6.workers.dev";
+  let joined = false;
+  async function savePush() {
+    try {
+      if (!window.Notification || Notification.permission !== "granted") return;
+      const m = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js");
+      await navigator.serviceWorker.register("sw.js");
+      const t = await m.getToken(m.getMessaging(app), { serviceWorkerRegistration: await navigator.serviceWorker.ready, vapidKey: "BBzQqsHgg3PsW9m9qR54ZkgkJMj8WXOnjwMhyvBDaLCzVn7U3nSsN37xlIKOIv7Mq-hcJZU1uv3Kkp8EJtxh5r0" });
+      await set(ref(db, "push/" + code + "/" + uid), t);
+    } catch (e) { console.warn("Push setup failed", e) }
+  }
+  async function notifyRoom(type, text) {
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      await fetch(NOTIFY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: code, idToken, type, text }), keepalive: true });
+    } catch (e) { console.warn("Notify failed", e) }
+  }
+  savePush();
   history.replaceState(null,"","?room="+code);   // hide create flag after first open
 
   /* room limit: 10 members (owner always allowed) */
@@ -459,7 +477,7 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
 
   /* presence */
   const myP = ref(db,"rooms/"+code+"/presence/"+uid);
-  onValue(ref(db,".info/connected"),s=>{ if(s.val()===true){ onDisconnect(myP).remove(); set(myP,{name:user,ts:serverTimestamp()}) } });
+  onValue(ref(db,".info/connected"),s=>{ if(s.val()===true){ onDisconnect(myP).remove(); set(myP,{name:user,ts:serverTimestamp()}).then(()=>{ if(!joined){ joined=true; notifyRoom("joined") } }) } });
   let here={}, ready=false; const leaving={};
   onValue(ref(db,"rooms/"+code+"/presence"),s=>{
     const all=s.val()||{};
@@ -531,10 +549,10 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
     if(v.split(/\s+/).length>50){ toast("Max 50 words per message"); return }
     if(Date.now()-last<3000){ toast("Wait 3 seconds between messages"); return } last=Date.now();
     txt.value=""; sendB.disabled=true;
-    try{ const r=push(ref(db,"rooms/"+code+"/messages")); await set(r,{uid,user,text:v.slice(0,500),ts:serverTimestamp()}); onDisconnect(r).remove(); setTimeout(()=>remove(r).catch(()=>{}),60000) }
+    try{ const r=push(ref(db,"rooms/"+code+"/messages")); await set(r,{uid,user,text:v.slice(0,500),ts:serverTimestamp()}); notifyRoom("message",v); onDisconnect(r).remove(); setTimeout(()=>remove(r).catch(()=>{}),60000) }
     catch(e){ txt.value=v; sendB.disabled=false; toast("Message not sent") }
   }
-  sendB.onclick=send; txt.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send() } });
+  sendB.onclick=()=>{ if(window.Notification&&Notification.permission==="default") Notification.requestPermission().then(savePush); send() }; txt.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send() } });
 
   /* owner: change channel */
   if(isOwner){

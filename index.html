@@ -1126,6 +1126,10 @@ if(document.readyState==="complete")ready(0);else document.addEventListener("DOM
       if(Notification.permission!=="granted")return;
       const t=await f.fm.getToken(f.fm.getMessaging(f.app),{serviceWorkerRegistration:await navigator.serviceWorker.ready,vapidKey:"BBzQqsHgg3PsW9m9qR54ZkgkJMj8WXOnjwMhyvBDaLCzVn7U3nSsN37xlIKOIv7Mq-hcJZU1uv3Kkp8EJtxh5r0"});
       if(location.search.includes("pushtest"))prompt("Copy your test token",t);
+      const u="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+      const au=await import(u+"auth.js"), d=await import(u+"database.js");
+      const me=(await au.signInAnonymously(au.getAuth(f.app))).user.uid;
+      await d.set(d.ref(d.getDatabase(f.app,"https://broadchat-37c1e-default-rtdb.europe-west1.firebasedatabase.app"),"pushAll/"+me),t);
     }catch(e){console.warn("Push setup failed",e)}
   };
   addEventListener("load",function(){setTimeout(window.broadPush,3000)});

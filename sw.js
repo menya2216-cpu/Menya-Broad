@@ -1,7 +1,7 @@
 /* Broad service worker */
-var V = "broad-v2";
+var V = "broad-v3";
 var META = "broad-meta"; /* favourite saved by index.html, never delete */
-var SHELL = ["/", "/icon-192.png", "/icon-512.png", "/badge-96.png", "/favicon.svg"];
+var SHELL = ["/", "/chat.html", "/icon-192.png", "/icon-512.png", "/badge-96.png", "/favicon.svg"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -57,6 +57,7 @@ function notify(title, o) {
     icon: o.icon || "/icon-192.png",
     badge: "/badge-96.png",
     tag: o.tag,
+    renotify: !!o.tag,
     vibrate: [200, 100, 200],
     data: { url: o.url || "/" }
   });
@@ -65,12 +66,13 @@ function notify(title, o) {
 /* push sent from a server or Firebase Console */
 self.addEventListener("push", function (e) {
   var p = {};
-  try { p = e.data.json(); } catch (x) { p = { notification: { body: e.data ? e.data.text() : "" } }; }
+  try { p = (e.data && e.data.json()) || {}; } catch (x) { p = { notification: { body: e.data ? e.data.text() : "" } }; }
   var n = p.notification || {}, d = p.data || {};
   e.waitUntil(notify(n.title || d.title || "Broad", {
     body: n.body || d.body,
+    icon: n.icon || d.icon,
     tag: n.tag || d.tag,
-    url: d.url || n.click_action
+    url: (p.fcmOptions && p.fcmOptions.link) || d.url || n.click_action
   }));
 });
 
