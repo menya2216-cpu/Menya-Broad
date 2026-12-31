@@ -517,7 +517,7 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
   onChildAdded(query(ref(db,"rooms/"+code+"/messages"),orderByChild("ts"),startAt(Date.now()+off)),s=>{
     const m=s.val(); if(!m||typeof m.text!=="string"||seenK[s.key]) return; seenK[s.key]=1;
     show(m);
-    if (document.hidden && m.uid !== uid && window.Notification && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification((m.user || "Someone") + " sent a message", { body: (meta.name || "Chat") + ": " + m.text, tag: "chat-" + s.key, badge: "badge-96.png", vibrate: [200, 100, 200], data: { url: "chat.html?room=" + code } }));
+    if (document.hidden && m.uid !== uid && window.Notification && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification((m.user || "Someone") + " sent a message", { body: (meta.name || "Chat") + ": " + m.text, tag: "chat-" + s.key, icon: "icon-192.png", badge: "badge-96.png", vibrate: [200, 100, 200], data: { url: "chat.html?room=" + code } }));
     saved.push({k:s.key,uid:m.uid,user:m.user,text:m.text,ts:m.ts}); saved=saved.slice(-200); store.set(LK,saved);
   });
   setTimeout(()=>{ first=false },1500);

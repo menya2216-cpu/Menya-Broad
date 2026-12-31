@@ -54,6 +54,7 @@ function notify(title, o) {
   o = o || {};
   return self.registration.showNotification(title, {
     body: o.body || "",
+    icon: o.icon || "/icon-192.png",
     badge: "/badge-96.png",
     tag: o.tag,
     vibrate: [200, 100, 200],
