@@ -1442,7 +1442,9 @@ document.body.appendChild(o);
 #my .pk button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 #my .card{background:var(--tint);border-radius:18px;padding:14px;margin:10px 0}
 #my .card .bxf,#my .card select{background:var(--bg);color:var(--ink);width:100%;height:44px;border:0;border-radius:12px;padding:0 12px;margin:4px 0;font:inherit}
-#my .two{display:flex;gap:10px}#my .two label{flex:1}
+#my .two{display:flex;gap:10px}#my .two input{min-width:0}
+#my .tz{display:block;color:var(--mute);font-size:13px;line-height:18px;margin-top:2px}
+#my .err{display:block;color:var(--live);font-size:13px}#my .two label{flex:1}
 #my .chk{display:flex;align-items:center;gap:10px;padding:8px 0}
 #my .chk input{width:20px;height:20px}
 </style>
@@ -1454,11 +1456,19 @@ var MSG=["Good morning! Your radio is waiting.","It's time for your favorite sta
 function get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}}
 function save(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}
 function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function readTime(t){
+  var m=String(t).trim().toLowerCase().replace(/\s/g,"").match(/^(\d{1,2})(?:[:.h]?(\d{2}))?(am|pm|a\.m\.|p\.m\.)?$/);
+  if(!m)return null;
+  var h=+m[1],min=+(m[2]||0),p=m[3]&&m[3][0];
+  if(p){if(h<1||h>12)return null;h=h%12+(p==="p"?12:0)}
+  if(h>23||min>59)return null;
+  return (h<10?"0":"")+h+":"+(min<10?"0":"")+min;
+}
 function draw(){
   var a=get(K),favs=get("broad.favs");
   var h='<div class="top1"><button class="ib" data-my="close" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>My favorites</b><button class="dn" data-my="close">Done</button></div><p class="bxp2">Up to 5 stations. Changes are saved on this phone.</p>';
   a.forEach(function(s,n){
-    h+='<div class="card" data-n="'+n+'"><b>'+esc(s.name)+'</b><div class="two"><label>From<input class="bxf" type="time" data-f="from" value="'+s.from+'"></label><label>Until<input class="bxf" type="time" data-f="to" value="'+s.to+'"></label></div>'
+    h+='<div class="card" data-n="'+n+'"><b>'+esc(s.name)+'</b><div class="two"><label>From<input class="bxf" type="text" data-f="from" maxlength="8" autocomplete="off" placeholder="07:00" value="'+s.from+'"></label><label>Until<input class="bxf" type="text" data-f="to" maxlength="8" autocomplete="off" placeholder="09:00" value="'+s.to+'"></label></div><small class="tz">Your local time ('+Intl.DateTimeFormat().resolvedOptions().timeZone+'). Type 19:30 or 7:30 pm.</small><small class="err" role="alert"></small>'
      +'<div class="lab">Notification message</div><details class="pk"><summary>Choose a ready message</summary>'+MSG.map(function(m,i){return '<button data-my="msg" data-m="'+i+'" aria-pressed="'+(s.msg===m)+'">'+esc(m)+'</button>'}).join("")+'</details>' +
        '<input class="bxf" data-f="msg" aria-label="Your own message" maxlength="100" placeholder="Or write your own" value="' + esc(s.msg) + '">'
      +'<label class="chk"><input type="checkbox" data-f="notify"'+(s.notify?" checked":"")+'>Notify me</label><label class="chk"><input type="checkbox" data-f="auto"'+(s.auto?" checked":"")+'>Auto play</label>'
@@ -1486,6 +1496,11 @@ box.addEventListener("change",function(e){
   var a=get(K),s=a[+card.dataset.n];
   if(k==="pick"){if(!el.value)return;s.msg=el.value;card.querySelector('[data-f="msg"]').value=el.value}
   else if(el.type==="checkbox")s[k]=el.checked;
+  else if(k==="from"||k==="to"){
+    var v=readTime(el.value),err=card.querySelector(".err");
+    if(!v){el.value=s[k];err.textContent="Time not understood. Try 19:30 or 7:30 pm.";return}
+    err.textContent="";s[k]=el.value=v;
+  }
   else s[k]=el.value;
   if(k==="from"||k==="to"){s.played="";s.told=""}
   save(a);
