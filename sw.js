@@ -1,5 +1,5 @@
 /* Broad service worker */
-var V = "broad-v3";
+var V = "broad-v4";
 var META = "broad-meta"; /* favourite saved by index.html, never delete */
 var SHELL = ["/", "/chat.html", "/icon-192.png", "/icon-512.png", "/badge-96.png", "/favicon.svg"];
 
@@ -63,10 +63,24 @@ function notify(title, o) {
   });
 }
 
-/* push sent from a server or Firebase Console */
+/* reminders from the broad-reminders Worker arrive as an empty push: ask it what is due */
+var REMIND_API = "https://broad-reminders.menyabusiness6.workers.dev";
+function remind() {
+  return self.registration.pushManager.getSubscription().then(function (s) {
+    return fetch(REMIND_API + "/due", { method: "POST", body: JSON.stringify({ endpoint: s.endpoint }) });
+  }).then(function (r) { return r.json(); }).catch(function () { return []; }).then(function (list) {
+    if (!Array.isArray(list) || !list.length) list = [{ name: "Broad", msg: "Your station is waiting." }];
+    return Promise.all(list.map(function (i) {
+      return notify(i.name, { body: i.msg, tag: "remind-" + i.name });
+    }));
+  });
+}
+
+/* push sent from the reminder Worker, a server or Firebase Console */
 self.addEventListener("push", function (e) {
+  if (!e.data) { e.waitUntil(remind()); return; }
   var p = {};
-  try { p = (e.data && e.data.json()) || {}; } catch (x) { p = { notification: { body: e.data ? e.data.text() : "" } }; }
+  try { p = e.data.json() || {}; } catch (x) { p = { notification: { body: e.data.text() } }; }
   var n = p.notification || {}, d = p.data || {};
   e.waitUntil(notify(n.title || d.title || "Broad", {
     body: n.body || d.body,

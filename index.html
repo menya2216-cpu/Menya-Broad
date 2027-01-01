@@ -165,12 +165,13 @@ html[data-theme=dark] .pcard{box-shadow:0 12px 28px rgba(0,0,0,.6),0 2px 8px rgb
 #now b{display:block;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #now span{display:block;font-size:13px;line-height:18px;color:var(--mute)}
 #pp{width:44px;height:44px}
-#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;flex-direction:column;align-items:center;padding:calc(64px + env(safe-area-inset-top)) 16px 16px}
 #sheet.show{display:flex}
-#sh{display:flex;align-items:center;gap:8px;padding:8px var(--pad)}
-#cq{flex:1;height:44px;padding:0 16px;border-radius:22px;background:var(--tint);font-size:16px}
-#cl{overflow-y:auto;flex:1;padding-bottom:30px}
-.cr{display:block;width:100%;text-align:left;padding:13px var(--pad);font-size:16px}
+#sh{display:flex;align-items:center;gap:8px;padding:12px;width:100%;max-width:440px;box-sizing:border-box;background:var(--bg);border-radius:24px 24px 0 0}
+#cq{flex:1;min-width:0;height:44px;padding:0 16px;border-radius:22px;background:var(--tint);font-size:16px}
+#cl{overflow-y:auto;flex:0 1 auto;min-height:0;max-height:60vh;width:100%;max-width:440px;box-sizing:border-box;padding:0 8px 12px;background:var(--bg);border-radius:0 0 24px 24px}
+#cl:empty::after{content:"No country found. Check the spelling.";display:block;padding:16px 12px;color:var(--mute)}
+.cr{display:block;width:100%;text-align:left;padding:12px;font-size:16px;border-radius:14px}
 .cr.on{font-weight:600;background:var(--tint)}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:11px 18px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw;text-align:center}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -321,7 +322,8 @@ html[data-theme=dark] #bask .bk{border:1px solid var(--divider)}
    <button class="chip" data-t="music" aria-pressed="false">Songs</button>
    <button class="chip" data-t="kids" aria-pressed="false">Cartoons</button>
    <button class="chip" data-t="documentary" aria-pressed="false">Documentaries</button>
-  </div>
+</div>
+
  </div>
  <section class="hero" id="hero">
   <h2>Search any radio or TV in the world</h2>
@@ -604,7 +606,7 @@ var PLAY='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14l11-7z
 var HEART=function(on){return '<svg viewBox="0 0 24 24" width="24" height="24" style="'+(on?'fill:currentColor':'')+'"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'};
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var favs=store.get("broad.favs",[]),hist=store.get("broad.hist",[]),P=store.get("broad.probe",{});
-var S={tab:"all",cc:store.get("broad.cc","RW"),src:[],list:[],cur:null,countries:[],pt:null,search:"",altOpen:false};
+var S={tab:"all",cc:store.get("broad.cc","RW"),src:[],list:[],cur:null,countries:[],pt:null,search:"",sub:"",altOpen:false};
 var TVI='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M12 18v3M9 3l3 3 3-3"/></svg>',RADI='<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><circle cx="16" cy="14.5" r="2.5"/><path d="M7 13h3M7 16h3M5 5l12 4"/></svg>';
 function thumb(i){return (i.logo?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(i.logo)+'" onerror="this.remove()">':'')+'<span class="ph">'+(i.type==="tv"?TVI:RADI)+'</span>'}
 function setPP(h){$("#pp").innerHTML=h;$("#pp2").innerHTML=h}
@@ -761,13 +763,37 @@ function pump(Q){
 
 /* ---- list ---- */
 var CAT={news:/news|info|actual/i,sports:/sport|football|soccer/i,movies:/movie|cinema|film/i,music:/music|song|hits|musique/i,kids:/kid|cartoon|child|anim/i,documentary:/documentar|nature|history/i};
+/* second row of pickers: [label, words to look for] */
+var SUB={
+ sports:[["Football",/football|soccer|futbol|fútbol|\bfifa\b/i],["Basketball",/basket|\bnba\b/i],["Tennis",/tennis/i],["Golf",/\bgolf/i],["Boxing & fighting",/boxing|\bfight|wrestling|\bmma\b|\bufc\b|\bwwe\b/i],["Motorsport",/motor ?sport|motogp|racing|formula ?(1|one)|\bnascar\b/i],["Cricket",/cricket/i],["Rugby",/rugby/i]],
+ news:[["World",/world|international|global/i],["Business",/business|financ|econom|bloomberg/i],["Politics",/politic|parliament|legislat/i],["Weather",/weather|m[eé]t[eé]o/i],["Local",/\blocal\b|regional/i]],
+ movies:[["Action",/\baction\b/i],["Comedy",/comedy|com[eé]die/i],["Horror",/horror|terror/i],["Drama",/drama/i],["Romance",/romance|romantic/i],["Thriller & crime",/thriller|\bcrime\b|mystery/i],["Sci-Fi",/sci-?fi|science fiction|fantasy/i],["Western",/western/i],["Classic",/classic/i]],
+ music:[["Pop",/\bpop\b|top ?40/i],["R&B & Soul",/r ?& ?b\b|\brnb\b|\bsoul\b/i],["Hip hop",/hip[ -]?hop|\brap\b/i],["Afrobeats",/\bafro/i],["Reggae",/reggae|dancehall/i],["Rock",/\brock\b|\bmetal\b/i],["Jazz",/jazz|\bblues\b/i],["Gospel",/gospel|worship|praise/i],["Dance",/\bdance\b|electro|\bedm\b|techno|\bhouse\b/i],["Country",/country music|\bcountry\b/i],["Classical",/classical|orchestra|opera\b/i],["Oldies",/oldies|\b(60|70|80|90)s\b|retro/i]],
+ documentary:[["Nature & animals",/nature|wild|animal/i],["History",/histor/i],["Science",/science|discovery|space/i],["Travel",/travel/i],["Crime",/\bcrime\b/i]]
+};
+function words(i){return [i.name,i.meta,i.tags].filter(Boolean).join(" ")}
+function inCat(i,t){
+  var w=words(i);
+  if(CAT[t].test(w))return true;
+  return (t==="sports"||t==="music")&&SUB[t].some(function(x){return x[0]!=="Country"&&x[0]!=="Classic"&&x[1].test(w)});
+}
+function drawSubs() {
+  document.querySelectorAll("#chips .chip[data-t]").forEach(function(c) {
+    if (!c._n) c._n = c.textContent;
+    c.textContent = (c.dataset.t === S.tab && S.sub) || c._n;
+  });
+}
 function filtered(){
   var t=S.tab,l;
   if(t==="fav")return favs.slice();
   if(t==="hist")return hist.slice();
   l=S.src.filter(alive);l.sort(function(a,b){var x=S.kn&&S.kn[a.url]?0:1,y=S.kn&&S.kn[b.url]?0:1;if(x!==y)return x-y;if(x===0)return (P[a.url][2]||99999)-(P[b.url][2]||99999);return 0});
   if(t==="tv"||t==="radio")l=l.filter(function(i){return i.type===t});
-  else if(CAT[t])l=l.filter(function(i){return CAT[t].test(i.meta+" "+i.name)});
+  else if (CAT[t]) {
+    l = l.filter(function(i) { return inCat(i, t) });
+    var sub = (SUB[t] || []).filter(function(x) { return x[0] === S.sub })[0];
+    if (sub) l = l.filter(function(i) { return sub[1].test(words(i)) });
+  }
   return l;
 }
 function isFav(i){return favs.some(function(f){return fid(f)===fid(i)})}
@@ -777,20 +803,38 @@ function rowHTML(i,k,pre){
 }
 function fixImgs(el){el.querySelectorAll(".tb img").forEach(function(im){var sp=im.nextElementSibling;if(im.complete&&im.naturalWidth)sp.style.display="none";else im.onload=function(){sp.style.display="none"}})}
 function render(){
-  S.list=filtered();
+    S.list=filtered();drawSubs();
+  $("#ccb").firstChild.textContent=S.search?"Search":CAT[S.tab]?"Worldwide":cname(S.cc);
   var testing=(S.wait===loadId||(S.pt&&S.pt.id===loadId&&S.pt.done<S.pt.total))&&S.tab!=="fav"&&S.tab!=="hist";
   $("#stat").textContent=testing?(S.pt&&S.pt.id===loadId&&S.pt.total?"Testing streams "+S.pt.done+" of "+S.pt.total+". Showing only live ones.":"Loading lists…"):"";
   var el=$("#list");
-  if(!S.list.length){el.innerHTML='<div class="msg">'+(testing?"Finding live streams…":S.tab==="fav"?"Tap the bookmark on any channel or station to keep it here.":S.tab==="hist"?"What you watch and listen to shows up here.":"No live streams found. Try another country or search.")+'</div>';renderAlt();return}
+  if(!S.list.length){el.innerHTML='<div class="msg">'+(testing?(S.sub?"Nothing found yet. Still testing…":"Finding live streams…"):S.tab==="fav"?"Tap the bookmark on any channel or station to keep it here.":S.tab==="hist"?"What you watch and listen to shows up here.":(S.sub?"Nothing found for "+esc(S.sub)+".":"No live streams found. Try another country or search."))+'</div>';renderAlt();return}
   el.innerHTML=S.list.slice(0,500).map(function(i,k){return rowHTML(i,k,"")}).join("");
   fixImgs(el);renderAlt();
 }
+function scopeKey(){return S.search?"search":CAT[S.tab]?S.tab+"|"+S.sub:"country"}
+function loadWorld(id){
+  var t=S.tab,sub=(SUB[t]||[]).filter(function(x){return x[0]===S.sub})[0],tv=[],rd=[],left=2;
+  var TAG={news:"news",sports:"sport",movies:"film",music:"music",kids:"children",documentary:"documentary","R&B & Soul":"rnb","Hip hop":"hip hop","Boxing & fighting":"boxing","Thriller & crime":"crime","Nature & animals":"nature"};
+  var tag=sub?(TAG[sub[0]]||sub[0].toLowerCase()):TAG[t];
+  function want(i){return inCat(i,t)&&(!sub||sub[1].test(words(i)))}
+  function upd(){
+    if(id!==loadId)return;
+    var seen={};
+    S.src=CU.concat(tv,rd).filter(function(i){if(seen[i.url]||!want(i))return false;return seen[i.url]=true});
+    startProbe(S.src,id);render();
+  }
+  function end(){if(!--left&&S.wait===id)S.wait=0;upd()}
+  S.wait=id;S.src=[];upd();
+  getIndex().then(function(a){tv=a;end()});
+  rb("/json/stations/search?tag="+encodeURIComponent(tag)+"&hidebroken=true&order=clickcount&reverse=true&limit=200&is_https=true").then(function(a){rd=mapRadio(a||[]);end()});
+}
 function load(){
-  var id=++loadId;S.pt=null;
+  var id=++loadId;S.pt=null;S.scope=scopeKey();
   document.querySelectorAll("#chips .chip[data-t]").forEach(function(c){c.setAttribute("aria-pressed",c.dataset.t===S.tab)});
   document.querySelectorAll("#nav button").forEach(function(c){c.setAttribute("aria-pressed",c.dataset.t===S.tab)});$("#hero").hidden=S.tab==="fav"||S.tab==="hist";
   $("#ccb").firstChild.textContent=S.search?"Search":cname(S.cc);
-  if(S.tab==="fav"||S.tab==="hist"){S.src=[];render();return}
+  if(S.tab==="fav"||S.tab==="hist"){S.sub="";S.src=[];render();return}
   if(S.search){
     $("#list").innerHTML='<div class="msg">Searching…</div>';
     var q=S.search.toLowerCase();
@@ -811,7 +855,8 @@ function load(){
     getIndex().then(function(a){tvl=a.filter(hit).sort(byRank).slice(0,80);upd(loc.concat(tvl,rad))});
     return;
   }
-  $("#list").innerHTML='<div class="msg">Loading…</div>';
+  if (CAT[S.tab]) { loadWorld(id); return }
+$("#list").innerHTML = '<div class="msg">Loading…</div>';
   var cc=S.cc,left=2;S.wait=id;
   var tvL=cache["tv"+cc]||store.get("broad.tv."+cc,null)||addBK([],cc);
   var rdL=cache["r"+cc]||store.get("broad.radio."+cc,null)||[];
@@ -957,11 +1002,11 @@ function pick(e,pre){var b=e.target.closest("[data-f]"),r=e.target.closest(".row
 $("#list").addEventListener("click",function(e){pick(e,"")});
 $("#altl").addEventListener("click",function(e){pick(e,"a")});
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("row"))e.target.click()});
-$("#chips").addEventListener("click",function(e){var c=e.target.closest(".chip");if(!c)return;if(c.id==="ccb"){openSheet();return}S.tab=c.dataset.t;showTab()});
-$("#nav").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.tab=b.dataset.t;showTab();window.scrollTo(0,0)});
+$("#chips").addEventListener("click",function(e){var c=e.target.closest(".chip");if(!c)return;if(c.id==="ccb"){openSheet();return}if(S.tab!==c.dataset.t)S.sub="";S.tab=c.dataset.t;showTab();if(SUB[S.tab])openPick()});
+$("#nav").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.tab=b.dataset.t;S.sub="";showTab();window.scrollTo(0,0)});
 /* switch tabs without reloading or restarting the test */
 function showTab(){
-  if(!S.qd||S.qd.id!==loadId||!S.src.length){load();return}
+  if(!S.qd||S.qd.id!==loadId||!S.src.length||(S.tab!=="fav"&&S.tab!=="hist"&&S.scope!==scopeKey())){load();return}
   document.querySelectorAll("#chips .chip[data-t],#nav button").forEach(function(c){c.setAttribute("aria-pressed",c.dataset.t===S.tab)});
   $("#hero").hidden=S.tab==="fav"||S.tab==="hist";
   render();
@@ -997,11 +1042,26 @@ $("#theme").onclick=function(){
   toast("Appearance: "+(n==="auto"?"device":n));
 };
 /* country sheet */
-function drawC(f){f=(f||"").toLowerCase();$("#cl").innerHTML=S.countries.filter(function(c){return !f||c.name.toLowerCase().indexOf(f)>-1}).map(function(c){return'<button class="cr'+(c.code===S.cc?" on":"")+'" data-c="'+c.code+'">'+esc(c.name)+'</button>'}).join("")}
-function openSheet(){$("#sheet").classList.add("show");$("#cq").value="";drawC();$("#cq").focus()}
+var pickT="";
+function drawC(f){
+  f=(f||"").toLowerCase();
+  var items=pickT?[["","All"]].concat(SUB[pickT].map(function(x){return[x[0],x[0]]})):S.countries.map(function(c){return[c.code,c.name]});
+  var on=pickT?S.sub:S.cc;
+  $("#cl").innerHTML=items.filter(function(x){return !f||x[1].toLowerCase().indexOf(f)>-1}).map(function(x){return'<button class="cr'+(x[0]===on?" on":"")+'" data-c="'+esc(x[0])+'">'+esc(x[1])+'</button>'}).join("")||'<div class="msg">Nothing found.</div>';
+}
+function openPick(){
+  pickT=S.tab;
+  $("#sheet").classList.add("show");$("#cq").value="";$("#cq").placeholder="Search";drawC();$("#cl").scrollTop=0;
+}
+function openSheet(){
+  pickT="";$("#cq").placeholder="Search countries";
+  $("#sheet").classList.add("show");$("#cq").value="";drawC();
+  var on=$("#cl .on");if(on)$("#cl").scrollTop=on.offsetTop-$("#cl").offsetTop-60;
+}
+$("#sheet").addEventListener("click",function(e){if(e.target===this)this.classList.remove("show")});
 $("#cx").onclick=function(){$("#sheet").classList.remove("show")};
 $("#cq").addEventListener("input",function(){drawC(this.value)});
-$("#cl").addEventListener("click",function(e){var b=e.target.closest(".cr");if(!b)return;S.cc=b.dataset.c;store.set("broad.cc",S.cc);S.search="";$("#gq").value="";if(S.tab==="fav"||S.tab==="hist")S.tab="all";$("#sheet").classList.remove("show");track("select_country",{country:S.cc});load()});
+$("#cl").addEventListener("click",function(e){var b=e.target.closest(".cr");if(!b)return;if(pickT){S.sub=b.dataset.c;$("#sheet").classList.remove("show");showTab();return}S.cc=b.dataset.c;store.set("broad.cc",S.cc);S.search="";$("#gq").value="";if(S.tab==="fav"||S.tab==="hist"||CAT[S.tab]){S.tab="all";S.sub=""}$("#sheet").classList.remove("show");track("select_country",{country:S.cc});load()});
 /* install */
 var dip=null;
 addEventListener("beforeinstallprompt",function(e){e.preventDefault();dip=e;$("#install").hidden=false});
@@ -1092,6 +1152,7 @@ var wait=setInterval(function(){
   clearInterval(wait);coachCheck();
 },1000);
 addEventListener("appinstalled",function(){setTimeout(coachCheck,1500)});
+window.broadRadio={ready:function(){return S.countries.length>0},busy:function(){return !!S.cur&&(!v.paused||$("#st").textContent==="Connecting…")},play:function(i){skip=0;play({type:i.type,name:i.name,logo:i.logo,meta:i.meta,url:i.url,cc:i.cc},i.type!=="tv")}};
 /* ---- start ---- */
 function boot(){
   if(store.get("broad.cc","")){boot2();return}
@@ -1362,6 +1423,137 @@ b[0].onclick=function(){
 b[1].onclick=shut;
 addEventListener("appinstalled",shut);
 document.body.appendChild(o);
+})();
+</script>
+<style>
+#my{position:fixed;inset:0;z-index:45;background:var(--bg);color:var(--ink);overflow-y:auto;padding:env(safe-area-inset-top) 16px 40px}
+#my>div{max-width:520px;margin:0 auto}
+#my .top1{position:sticky;top:0;z-index:2;background:var(--bg);display:grid;grid-template-columns:72px 1fr 72px;align-items:center;min-height:56px}
+#my .top1 b{text-align:center;font-size:16px;font-weight:700}
+#my .dn{justify-self:end;height:36px;padding:0 18px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px}
+#my .lab{display:block;margin:10px 0 2px;font-size:13px;font-weight:600;color:var(--mute)}
+#my .chk input{accent-color:var(--accent)}
+#my .pk{background:var(--bg);border-radius:12px;margin:4px 0;overflow:hidden}
+#my .pk summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;cursor:pointer;list-style:none}
+#my .pk summary::-webkit-details-marker{display:none}
+#my .pk summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#my .pk[open] summary::after{transform:rotate(225deg)}
+#my .pk button{display:block;width:100%;text-align:left;padding:12px 14px;border-top:1px solid var(--divider);font-size:15px;line-height:21px}
+#my .pk button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+#my .card{background:var(--tint);border-radius:18px;padding:14px;margin:10px 0}
+#my .card .bxf,#my .card select{background:var(--bg);color:var(--ink);width:100%;height:44px;border:0;border-radius:12px;padding:0 12px;margin:4px 0;font:inherit}
+#my .two{display:flex;gap:10px}#my .two label{flex:1}
+#my .chk{display:flex;align-items:center;gap:10px;padding:8px 0}
+#my .chk input{width:20px;height:20px}
+</style>
+<div id="my" hidden><div></div></div>
+<script>
+(function(){
+var K="broad.auto",box=document.getElementById("my"),page=box.firstChild;
+var MSG=["Good morning! Your radio is waiting.","It's time for your favorite station.","Your show is starting now.","Take a break and enjoy some music.","News time. Stay informed."];
+function get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}}
+function save(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function draw(){
+  var a=get(K),favs=get("broad.favs");
+  var h='<div class="top1"><button class="ib" data-my="close" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>My favorites</b><button class="dn" data-my="close">Done</button></div><p class="bxp2">Up to 5 stations. Changes are saved on this phone.</p>';
+  a.forEach(function(s,n){
+    h+='<div class="card" data-n="'+n+'"><b>'+esc(s.name)+'</b><div class="two"><label>From<input class="bxf" type="time" data-f="from" value="'+s.from+'"></label><label>Until<input class="bxf" type="time" data-f="to" value="'+s.to+'"></label></div>'
+     +'<div class="lab">Notification message</div><details class="pk"><summary>Choose a ready message</summary>'+MSG.map(function(m,i){return '<button data-my="msg" data-m="'+i+'" aria-pressed="'+(s.msg===m)+'">'+esc(m)+'</button>'}).join("")+'</details>' +
+       '<input class="bxf" data-f="msg" aria-label="Your own message" maxlength="100" placeholder="Or write your own" value="' + esc(s.msg) + '">'
+     +'<label class="chk"><input type="checkbox" data-f="notify"'+(s.notify?" checked":"")+'>Notify me</label><label class="chk"><input type="checkbox" data-f="auto"'+(s.auto?" checked":"")+'>Auto play</label>'
+     +'<button class="bxg s" data-my="del" style="background:var(--bg)">Remove</button></div>';
+  });
+  if(a.length<5){
+    var left=favs.filter(function(f){return !a.some(function(s){return s.url===f.url})});
+    h+='<div class="bxl">Add from Saved</div>';
+    if(!left.length)h+='<p class="bxp2">'+(favs.length?"All your saved stations are added.":"Nothing saved yet. Tap the bookmark on a station first.")+'</p>';
+    left.forEach(function(f){h+='<button class="bxg s" data-my="add" data-u="'+esc(f.url)+'">+ '+esc(f.name)+'</button>'});
+  }
+  page.innerHTML=h;
+}
+box.addEventListener("click",function(e){
+  var b=e.target.closest("[data-my]");if(!b)return;
+  var a=get(K),what=b.dataset.my;
+  if(what==="close"){box.hidden=true;return}
+  if (what === "del") a.splice(+b.closest(".card").dataset.n, 1);
+if (what === "msg") a[+b.closest(".card").dataset.n].msg = MSG[+b.dataset.m];
+  if(what==="add"){var f=get("broad.favs").filter(function(x){return x.url===b.dataset.u})[0];if(f&&a.length<5)a.push({type:f.type,name:f.name,logo:f.logo,meta:f.meta,url:f.url,cc:f.cc,from:"07:00",to:"09:00",msg:MSG[1],notify:false,auto:true})}
+  save(a);draw();
+});
+box.addEventListener("change",function(e){
+  var el=e.target,k=el.dataset.f,card=el.closest(".card");if(!k||!card)return;
+  var a=get(K),s=a[+card.dataset.n];
+  if(k==="pick"){if(!el.value)return;s.msg=el.value;card.querySelector('[data-f="msg"]').value=el.value}
+  else if(el.type==="checkbox")s[k]=el.checked;
+  else s[k]=el.value;
+  if(k==="from"||k==="to"){s.played="";s.told=""}
+  save(a);
+  if(k==="notify"&&el.checked){
+    if(!("Notification" in window)){alert("Notifications are not supported here");return}
+    Notification.requestPermission().then(function(p){if(p!=="granted")alert("Notifications are blocked. Allow them in your browser settings.")});
+  }
+});
+/* add "My favorites" to the menu */
+var menu=document.getElementById("bxB");
+new MutationObserver(function(){
+  if(!menu.querySelector('[data-xgo="how"]')||document.getElementById("myBtn"))return;
+  var b=document.createElement("button");b.className="bxi";b.id="myBtn";
+  b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>My favorites</b><small>Times and auto play</small></span>';
+  b.onclick=function(){document.getElementById("bxm").click();draw();box.hidden=false};
+  menu.insertBefore(b,menu.firstChild);
+}).observe(menu,{childList:true});
+/* the clock */
+function mins(t){var p=String(t).split(":");return p[0]*60+ +p[1]}
+var shared=/[?&](watch|n|room)=/.test(location.search);
+function tick(){
+  var R=window.broadRadio;if(!R||!R.ready())return;
+  var a=get(K),d=new Date(),now=d.getHours()*60+d.getMinutes(),today=d.toDateString(),due=null,best=1e9,changed=false;
+  a.forEach(function(s){
+    if(!s.from||!s.to)return;
+    var since=(now-mins(s.from)+1440)%1440,len=(mins(s.to)-mins(s.from)+1440)%1440;
+    if(!window.broadRemind&&s.notify&&since<5&&s.told!==today&&"Notification" in window&&Notification.permission==="granted"&&"serviceWorker" in navigator){
+      s.told=today;changed=true;
+      navigator.serviceWorker.ready.then(function(r){r.showNotification(s.name,{body:s.msg||MSG[1],icon:"icon-192.png",badge:"badge-96.png",tag:"remind-"+s.url,data:{url:"./"}})});
+    }
+    if(s.auto&&since<len&&since<best){best=since;due=s}
+  });
+  if(due&&due.played!==today&&!document.hidden){
+    due.played=today;changed=true;
+    if(!shared&&!R.busy())R.play(due);
+  }
+  if(changed)save(a);
+}
+setInterval(tick,3000);
+document.addEventListener("visibilitychange",tick);
+})();
+</script>
+<script>
+(function(){
+var API="https://broad-reminders.menyabusiness6.workers.dev";
+var KEY="BBLqLXFub0U3UWEUE0Wh4d5GDbUBebfhHyV7lWjAzC0q5FtCA6-6i9atePZsb8xOnnIAHnkwjLIoIk1Wyf8DuCw";
+var box=document.getElementById("my"),t;
+function bytes(s){var b=atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4));return Uint8Array.from(b,function(c){return c.charCodeAt(0)})}
+/* a second registration, so Firebase keeps its own push subscription */
+async function worker(){
+  var reg=await navigator.serviceWorker.register("/sw.js",{scope:"/remind/"});
+  if(!reg.active)await new Promise(function(ok){var w=reg.installing||reg.waiting;w.addEventListener("statechange",function(){if(w.state==="activated")ok()})});
+  return reg;
+}
+async function sync(){
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    var items=(JSON.parse(localStorage.getItem("broad.auto"))||[]).filter(function(s){return s.notify}).map(function(s){return{name:s.name,from:s.from,msg:s.msg}});
+    var reg=await worker(),sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(KEY)});
+    var r=await fetch(API+"/save",{method:"POST",body:JSON.stringify({sub:sub,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,items:items})});
+    window.broadRemind=r.ok;
+  }catch(e){window.broadRemind=false;console.warn("Reminder setup failed",e)}
+}
+function later(){clearTimeout(t);t=setTimeout(sync,800)}
+box.addEventListener("click",later);
+box.addEventListener("change",function(e){if(e.target.dataset.f==="notify"&&e.target.checked&&"Notification" in window)Notification.requestPermission().then(later);else later()});
+addEventListener("load",later);
 })();
 </script>
 </body>
