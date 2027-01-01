@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light dark">
+<link rel="manifest" href="/manifest.json">
 <script>
 (function(){
  function rd(){var t="auto";try{t=(localStorage.getItem("broad.theme")||"auto").replace(/"/g,"")}catch(e){}return t}
@@ -110,6 +111,8 @@ html[data-theme=dark] #thm .su{display:block}
 .m .t{opacity:.8}
 @keyframes mpop{from{opacity:0;transform:translateY(6px)}}
 .empty{font-size:15px;line-height:22px}
+#tip{display:block;flex:none;margin:6px auto;padding:8px 14px;border-radius:18px;background:var(--tint);font-size:14px;font-weight:600}
+#tip[hidden]{display:none}
 #txt{transition:box-shadow .15s,background .15s}
 #txt:focus{background:var(--bg);box-shadow:0 0 0 2px var(--accent)}
 #send{transition:transform .12s,opacity .15s}
@@ -173,7 +176,7 @@ html[data-theme=dark] .ov{background:rgba(0,0,0,.45)}
 .ov .card h3,.ov .card>p{padding:0 10px}
 .ov .card .f,.ov .card .btn{width:calc(100% - 20px);margin-left:10px;margin-right:10px}
 #chList{margin:4px 0 10px}
-.crow{border:0!important;border-radius:16px;padding:12px;gap:12px}
+.crow{border:0!important;border-radius:16px;padding:7px 12px;gap:12px}
 .crow:hover,.crow:active{background:var(--tint)}
 .crow>div{flex:1;min-width:0}
 .crow b{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -265,10 +268,14 @@ html,body{overflow:hidden}
 
 <div class="ov" id="ovCh"><div class="card">
  <h3>Choose room channel</h3><p>Everyone in the room will watch this.</p>
+ <input class="f" id="chQ" type="search" placeholder="Search channel or station" autocomplete="off">
  <div id="chList"></div>
- <input class="f" id="chName" placeholder="Channel name (optional)" style="margin-top:12px">
- <input class="f" id="chUrl" placeholder="Paste stream link (.m3u8 / audio)" inputmode="url" autocomplete="off">
- <button class="btn" id="chUse">Use this link</button>
+ <button class="btn sec" id="chOwn">Use my own link</button>
+ <div id="chBox" hidden>
+   <input class="f" id="chName" placeholder="Channel name (optional)" style="margin-top:12px">
+   <input class="f" id="chUrl" placeholder="Paste stream link (.m3u8 / audio)" inputmode="url" autocomplete="off">
+   <button class="btn" id="chUse">Use this link</button>
+ </div>
  <button class="btn sec" id="chClose">Close</button>
 </div></div>
 
@@ -475,6 +482,16 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
     waitHls(()=>playChannel(m.channel));
   });
 
+  let talked=false;
+  const tip=document.createElement("button"); tip.type="button"; tip.id="tip"; tip.hidden=true; $("#comp").before(tip);
+  function hint(others){
+    tip.hidden=talked&&others.length>0;
+    if(tip.hidden) return;
+    if(!others.length){ tip.textContent="You're alone. Tap to invite a friend"; tip.onclick=()=>$("#inv").click(); return }
+    const who=others.length>1?others.length+" people are here":(others[0].name||"Someone")+" is here";
+    tip.textContent=who+". Tap to say Hi 👋";
+    tip.onclick=()=>{ const t=$("#txt"); t.value="Hi 👋"; t.dispatchEvent(new Event("input")); t.focus() };
+  }
   /* presence */
   const myP = ref(db,"rooms/"+code+"/presence/"+uid);
   onValue(ref(db,".info/connected"),s=>{ if(s.val()===true){ onDisconnect(myP).remove(); set(myP,{name:user,ts:serverTimestamp()}).then(()=>{ if(!joined){ joined=true; notifyRoom("joined") } }) } });
@@ -483,11 +500,17 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
     const all=s.val()||{};
     $("#on").textContent=Object.keys(all).length+" online";
     delete all[uid];
+    hint(Object.values(all));
     if(ready){
       Object.keys(all).forEach(id=>{
         if(here[id]) return;
         if(leaving[id]){ clearTimeout(leaving[id]); delete leaving[id]; }
-        else toast("👋 "+(all[id].name||"Someone")+" joined. You're not alone");
+        else {
+  const who = all[id].name || "Someone";
+  toast(who + " joined. You're not alone");
+  if (document.hidden && window.Notification && Notification.permission === "granted")
+    navigator.serviceWorker.ready.then(r => r.showNotification(who + " joined your room", { body: meta.name || "Private room", tag: "join-" + id, renotify: true, icon: "icon-192.png", badge: "badge-96.png", vibrate: [200, 100, 200], data: { url: "chat.html?room=" + code } }));
+}
       });
       Object.keys(here).forEach(id=>{
         if(all[id]) return;
@@ -534,6 +557,7 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
   const off=await new Promise(r=>onValue(ref(db,".info/serverTimeOffset"),s=>r(s.val()||0),{onlyOnce:true}));
   onChildAdded(query(ref(db,"rooms/"+code+"/messages"),orderByChild("ts"),startAt(Date.now()+off)),s=>{
     const m=s.val(); if(!m||typeof m.text!=="string"||seenK[s.key]) return; seenK[s.key]=1;
+    talked=true; if(m.uid===uid||$("#on").textContent!=="1 online") tip.hidden=true;
     show(m);
     if (document.hidden && m.uid !== uid && window.Notification && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification((m.user || "Someone") + " sent a message", { body: (meta.name || "Chat") + ": " + m.text, tag: "chat-" + s.key, icon: "icon-192.png", badge: "badge-96.png", vibrate: [200, 100, 200], data: { url: "chat.html?room=" + code } }));
     saved.push({k:s.key,uid:m.uid,user:m.user,text:m.text,ts:m.ts}); saved=saved.slice(-200); store.set(LK,saved);
@@ -561,21 +585,28 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
       try{ await update(metaRef,{channel:{name:ch.name||"",url:ch.url,type:ch.type||"tv",logo:ch.logo||""}}); ov.classList.remove("show"); toast("Channel changed for everyone") }
       catch(e){ toast("Could not change channel") }
     }
-    $("#chg").onclick=()=>{
+    const draw=()=>{
       const seen={}, items=[];
       store.get("broad.favs",[]).concat(store.get("broad.hist",[])).forEach(i=>{ if(i&&i.url&&!seen[i.url]){ seen[i.url]=1; items.push(i) } });
-      const P=store.get("broad.probe",{}); const list=$("#chList"); list.innerHTML="";
-      if(!items.length){ list.innerHTML='<p>No history yet. Paste a stream link below.</p>' }
-      items.slice(0,40).forEach(i=>{
+      const P=store.get("broad.probe",{}), ok=i=>P[i.url]&&P[i.url][0]===1;
+      items.sort((a,b)=>(ok(b)?1:0)-(ok(a)?1:0));
+      const q=$("#chQ").value.trim().toLowerCase();
+      const show=q ? items.filter(i=>(i.name||"").toLowerCase().includes(q)).slice(0,5)
+        : items.filter(i=>i.type!=="radio").slice(0,3).concat(items.filter(i=>i.type==="radio").slice(0,2));
+      const list=$("#chList"); list.innerHTML="";
+      if(!show.length) list.innerHTML='<p>'+(q?"Nothing found. This channel or station may not be saved or viewed yet. Play or save it on Home first, or use your own link.":"Nothing saved or viewed yet. Play a channel first, or use your own link.")+'</p>';
+      show.forEach(i=>{
         const b=document.createElement("button"); b.className="crow";
         const d=document.createElement("div"); const t=document.createElement("b"); t.textContent=i.name||"Channel";
         const s=document.createElement("small"); s.textContent=(i.type==="radio"?"Radio":"TV")+(i.cc?" · "+i.cc:"");
         d.append(t,s); b.append(d);
-        if(P[i.url]&&P[i.url][0]===1){ const o=document.createElement("span"); o.className="ok"; o.textContent="WORKING"; b.append(o) }
+        if(ok(i)){ const o=document.createElement("span"); o.className="ok"; o.textContent="WORKING"; b.append(o) }
         b.onclick=()=>setCh(i); list.append(b);
       });
-      ov.classList.add("show");
     };
+    $("#chg").onclick=()=>{ $("#chQ").value=""; $("#chBox").hidden=true; draw(); ov.classList.add("show") };
+    $("#chQ").oninput=draw;
+    $("#chOwn").onclick=()=>{ $("#chBox").hidden=!$("#chBox").hidden };
     $("#chUse").onclick=()=>{ const u=$("#chUrl").value.trim(); if(!/^https?:\/\//i.test(u)){ toast("Paste a link starting with http"); return }
       setCh({name:$("#chName").value.trim()||"Custom channel",url:u,type:"tv"}) };
     $("#chClose").onclick=()=>ov.classList.remove("show");
@@ -593,6 +624,34 @@ if (!wantCreate && !mineR) return fail("Room not found", "This private room does
     store.set(K.rooms, store.get(K.rooms, []).filter(x => x.code !== code));
     location.href = "./";
   });
+})();
+</script>
+<script>
+(function(){
+var q=new URLSearchParams(location.search),room=q.get("room"),dp=null;
+var invited=(room&&q.get("create")!=="1")||q.get("watch")||(q.get("c")&&q.get("n"));
+if(!invited||matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+if(document.referrer.indexOf(location.origin+"/")===0)return;
+try{if(room&&(JSON.parse(localStorage.getItem("broad.chat.rooms"))||[]).some(function(r){return r.code===room}))return}catch(e){}
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+var o=document.createElement("div");
+o.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:16px";
+var btn="display:block;width:100%;height:46px;border:0;border-radius:23px;font:700 16px inherit;margin-top:8px;";
+o.innerHTML='<div style="width:100%;max-width:420px;background:var(--bg);color:var(--ink);border-radius:24px;padding:20px"><h3 style="margin:0 0 6px">Install Broad</h3><p style="margin:0 0 8px;color:var(--mute)"></p><button style="'+btn+'background:var(--accent);color:var(--accent-ink)"></button><button style="'+btn+'background:var(--tint);color:var(--ink)">Not now</button></div>';
+var p=o.querySelector("p"),b=o.querySelectorAll("button");
+p.textContent=ios?"Keep Broad on your phone: tap Share, then Add to Home Screen.":"You were invited! Install Broad to find TV, radio and your rooms from your home screen.";
+b[0].textContent=ios?"Got it":"Install";
+function shut(){o.remove()}
+b[0].onclick=function(){
+  if(ios){shut();return}
+  if(dp){dp.prompt();dp=null;shut();return}
+  p.textContent="Open the browser menu, then tap Install app or Add to Home screen.";
+  b[0].textContent="Got it";b[0].onclick=shut;
+};
+b[1].onclick=shut;
+addEventListener("appinstalled",shut);
+document.body.appendChild(o);
 })();
 </script>
 </body>
